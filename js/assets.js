@@ -13,7 +13,7 @@
  */
 
 import { u16le, cat, lz4Block } from './core.js';
-import { decodeCompshape } from './formats.js';
+import { decodeCompshape, vgaMismatch } from './formats.js';
 
 export const KIND = {
   MAPPLANE0: 0, MAPPLANE1: 1, WALLTEX: 2, SPRITE: 3, MAPDIM: 4,
@@ -334,6 +334,10 @@ function getPicRaw(vg, pt, chunk) {
   const raw = vg.chunk(chunk);
   if (raw === null) return null;
   const [w, h] = pt.size(chunk - STARTPICS);
+  if (w <= 0 || h <= 0 || w * h !== raw.length) {
+    throw vgaMismatch('picture ' + chunk + ' is listed as ' + w + 'x' + h +
+                      ' but holds ' + raw.length + ' bytes');
+  }
   return [w, h, deplaneVGAJS(raw, w, h)];
 }
 

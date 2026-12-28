@@ -34,7 +34,12 @@ function log(line, cls) {
   box.scrollTop = box.scrollHeight;
 }
 
-function status(text) { $('#build-status').textContent = text; }
+/* The step the build is on, so an error can say where it happened. */
+let step = 'starting';
+function status(text) {
+  step = text.replace(/\.+$/, '');
+  $('#build-status').textContent = text;
+}
 
 async function fileBytes(file) {
   return new Uint8Array(await file.arrayBuffer());
@@ -232,7 +237,7 @@ async function build() {
            (blob.size / 1048576).toFixed(1) + ' MiB, crc32 ' + crc);
     log('done: ' + a.download + ' (' + (blob.size / 1048576).toFixed(1) + ' MiB)', 'ok');
   } catch (err) {
-    log('ERROR: ' + err.message, 'err');
+    log('ERROR while ' + step + ': ' + err.message, 'err');
     status('failed');
     console.error(err);
   } finally {

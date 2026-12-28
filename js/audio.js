@@ -197,6 +197,10 @@ function fToS16(v) {
 export function wavToCDBin(wav, pregapSectors = 0) {
   const { fmt, channels, rate, bits, pcm } = wav;
   if (fmt !== 1 && fmt !== 3) throw new Error('unsupported WAV format');
+  if (!channels || !rate || bits < 8) {
+    throw new Error('bad audio header (' + channels + ' channel(s), ' + rate +
+                    ' Hz, ' + bits + ' bits)');
+  }
   const bps = bits >> 3;
   const frameBytes = bps * channels;
   const nframes = Math.floor(pcm.length / frameBytes);

@@ -31,9 +31,22 @@ export function parseHuffmanTable(raw) {
   return table;
 }
 
+/* No retail VGAGRAPH chunk unpacks to anywhere near this much, so a bigger
+ * (or negative) length means the VGA files do not belong together. */
+const MAX_VGA_CHUNK = 1 << 20;
+
+export function vgaMismatch(detail) {
+  return new Error('the VGA files do not match the retail (GOG) v1.4 data set (' +
+                   detail + ') - VGAHEAD.WL6, VGADICT.WL6 and VGAGRAPH.WL6 must ' +
+                   'all come from the same retail copy');
+}
+
 /* CAL_HuffExpand: a 254-node binary Huffman decoder. */
 export function huffExpand(src, length, hufftable) {
   if (!length) return new Uint8Array(0);
+  if (!(length > 0 && length <= MAX_VGA_CHUNK)) {
+    throw vgaMismatch('a VGAGRAPH chunk claims to be ' + length + ' bytes');
+  }
   const dest = new Uint8Array(length);
   let n = 0;
   const head = 254;
@@ -45,6 +58,8 @@ export function huffExpand(src, length, hufftable) {
     const bit0 = hufftable[node * 2];
     const bit1 = hufftable[node * 2 + 1];
     const nodeval = (val & mask) ? bit1 : bit0;
+    // one byte of read-ahead is normal; needing bits from it is not
+    if (pos > src.length) throw vgaMismatch('a VGAGRAPH chunk ends too early');
     if (mask === 0x80) {
       val = src[pos++];
       mask = 1;
